@@ -497,3 +497,56 @@ function drawNode(nd, n) {
     drawBead(b, bx, by, cs, hint && n === 0 && hint.r === r && hint.c === c);
   }));
 }
+
+function drawHint() {                           // Level 1: highlight the bead to move and where
+  if (!hint || state !== "play") return;
+  const nd = nodes[0], cs = nd.cell, x = nd.x + hint.c * cs, y = nd.y + hint.r * cs, p = 0.5 + 0.5 * Math.sin(T / 220);
+  ctx.save(); ctx.strokeStyle = "rgba(255,213,79," + (0.5 + p * 0.5) + ")"; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 14;
+  rr(x + 2, y + 2, cs - 4, cs - 4, 12); ctx.stroke(); ctx.setLineDash([]);
+  const tx = x + cs / 2 + hint.dc * cs * (0.55 + p * 0.15), ty = y + cs / 2 + hint.dr * cs * (0.55 + p * 0.15), a = Math.atan2(hint.dr, hint.dc);
+  ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.moveTo(tx + Math.cos(a) * 14, ty + Math.sin(a) * 14);
+  ctx.lineTo(tx + Math.cos(a + 2.5) * 14, ty + Math.sin(a + 2.5) * 14); ctx.lineTo(tx + Math.cos(a - 2.5) * 14, ty + Math.sin(a - 2.5) * 14); ctx.fill(); ctx.restore();
+}
+function drawShadow() {
+  if (!shadow || !shadowPos || !nodes[shadow.n]) return;
+  const cs = nodes[shadow.n].cell, pts = hist.concat([{ ...cursor }]);
+  ctx.save(); ctx.strokeStyle = "rgba(190,110,255,0.65)"; ctx.lineWidth = 3; ctx.setLineDash([7, 7]); ctx.lineDashOffset = -T / 40; ctx.beginPath();
+  pts.forEach((h, i) => { const nd = nodes[h.n], x = nd.x + (h.c + 0.5) * nd.cell, y = nd.y + (h.r + 0.5) * nd.cell; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.setLineDash([]);
+  const r = cs * 0.36, x = shadowPos.x, y = shadowPos.y + Math.sin(T / 300) * 4;   // ghost body
+  ctx.shadowColor = "#b000ff"; ctx.shadowBlur = 30; ctx.fillStyle = "rgba(4,0,12,0.95)"; ctx.beginPath(); ctx.arc(x, y - r * 0.2, r, Math.PI, 0);
+  for (let i = 0; i < 4; i++) ctx.lineTo(x + r - (i + 0.5) * r / 2, y + r * (i % 2 ? 0.6 : 0.95)); ctx.lineTo(x - r, y + r * 0.8); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = "#e6b8ff"; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.3, 4, 0, 7); ctx.arc(x + r * 0.35, y - r * 0.3, 4, 0, 7); ctx.fill(); ctx.restore();
+}
+function drawCursor() {
+  if (hitCooldown > 0 && Math.floor(gameTime / 90) % 2) return;
+  const nd = nodes[cursor.n], cs = nd.cell, x = nd.x + cursor.c * cs, y = nd.y + cursor.r * cs, danger = shadowEta() < 1500;
+  ctx.save(); ctx.strokeStyle = danger ? "#ff4d6d" : grabbed ? "#00e5ff" : "#ffd54f"; ctx.lineWidth = grabbed || danger ? 5 : 3;
+  ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16; rr(x + 2, y + 2, cs - 4, cs - 4, 12); ctx.stroke(); ctx.restore();
+}
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, VW, VH);
+  ctx.save(); if (shake > 0) ctx.translate(rnd(-1, 1) * shake * 9, rnd(-1, 1) * shake * 9);
+  drawBackground();
+  if (state !== "menu" && nodes.length) { nodes.forEach(drawNode); drawHint(); drawShadow(); drawCursor(); }
+  shards.forEach(s => {
+    ctx.save(); ctx.globalAlpha = Math.max(0, s.life / 900); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillStyle = "#e4defa";
+    ctx.beginPath(); ctx.moveTo(0, -s.sz); ctx.lineTo(s.sz * 0.7, s.sz * 0.6); ctx.lineTo(-s.sz * 0.7, s.sz * 0.4); ctx.fill(); ctx.restore();
+  });
+ctx.restore();
+  conf.forEach(p => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+  if (state === "play" || state === "paused") {
+    const eta = shadowEta();
+    if (eta < 1500) {                           // red vignette = shadow approaching
+      const a = (1 - eta / 1500) * (0.35 + 0.2 * Math.sin(T / 80)), v = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VH * 0.9);
+      v.addColorStop(0, "rgba(120,0,40,0)"); v.addColorStop(1, "rgba(160,0,60," + a + ")"); ctx.fillStyle = v; ctx.fillRect(0, 0, VW, VH);
+    }
+  }
+  if (flash > 0) { ctx.fillStyle = "rgba(255,40,80," + flash * 0.35 + ")"; ctx.fillRect(0, 0, VW, VH); }
+  if (banner > 0 && state === "play") {         // level title banner
+    const a = Math.min(1, banner / 600, (2600 - banner) / 400);
+    ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.textAlign = "center"; ctx.fillStyle = "#ffd54f"; ctx.shadowColor = "#7c4dff"; ctx.shadowBlur = 24;
+    ctx.font = "bold " + Math.max(22, VH * 0.05) + "px Georgia, serif"; ctx.fillText("LEVEL " + (levelIndex + 1) + " \u2014 " + LEVELS[levelIndex].name.toUpperCase(), VW / 2, TOP_H + 38); ctx.restore();
+  }
+  if (fade > 0) { ctx.fillStyle = "rgba(5,3,12," + fade + ")"; ctx.fillRect(0, 0, VW, VH); }
+}
