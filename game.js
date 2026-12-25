@@ -83,3 +83,46 @@ const SFX = {
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.45, "sine", 0.3, i * 0.13)),
   lose: () => [392, 311, 233, 156].forEach((f, i) => tone(f, 0.4, "sawtooth", 0.25, i * 0.18))
 };
+
+function startMusic() {                       // soft ambient drone + sparse crystal chimes
+  if (musicStarted || !AC) return; musicStarted = true;
+  [55, 82.4, 110, 164.8].forEach((f, i) => {
+    const o = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = i % 2 ? "sine" : "triangle"; o.frequency.value = f; g.gain.value = 0.1;
+    lfo.frequency.value = 0.07 + i * 0.03; lg.gain.value = 0.07; lfo.connect(lg); lg.connect(g.gain);
+    o.connect(g); g.connect(musG); o.start(); lfo.start();
+  });
+  const sc = [329.6, 392, 440, 523.3, 587.3, 659.3];
+  setInterval(() => { if (AC && musOn && state !== "paused") tone(sc[Math.floor(Math.random() * sc.length)], 2.2, "sine", 0.12, 0, 0, musG); }, 2600);
+}
+function syncAudioUI() {
+  const s = sfxOn ? "ON" : "OFF", m = musOn ? "ON" : "OFF";
+  $("btnSoundMenu").textContent = "SOUND: " + (sfxOn || musOn ? "ON" : "OFF");
+  $("btnSoundHud").style.opacity = sfxOn || musOn ? 1 : 0.4;
+  $("btnPSound").textContent = "SOUND: " + s; $("btnPMusic").textContent = "MUSIC: " + m;
+  $("sSound").textContent = "SOUND FX: " + s; $("sMusic").textContent = "MUSIC: " + m;
+  $("sSfxVol").value = sfxVol * 100; $("sMusVol").value = musVol * 100;
+  applyVol();
+}
+function toggleAll() { const on = !(sfxOn || musOn); sfxOn = musOn = on; syncAudioUI(); }
+
+// ===================== LAYOUT (full-screen, responsive) =====================
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight;
+  cv.width = VW * DPR; cv.height = VH * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  crystals = Array.from({ length: Math.ceil(VW / 90) }, (_, i) => ({ x: i * 90 + rnd(-20, 20), h: rnd(0.12, 0.34) * VH, w: rnd(50, 100), ph: rnd(0, 6), hue: rnd(255, 290) }));
+  embers = Array.from({ length: 80 }, () => ({ x: rnd(0, VW), y: rnd(0, VH), s: rnd(0.15, 0.7), ph: rnd(0, 6), r: rnd(1, 2.6) }));
+  layout(true);
+}
+function layout(snap) {
+  if (!nodes.length) return;
+  const L = LEVELS[levelIndex], gapC = 1.3, totalCols = L.nodeCount * L.cols + (L.nodeCount - 1) * gapC;
+  const availW = VW - 80, availH = VH - TOP_H - BOT_H - 140;
+  const cell = Math.max(36, Math.min(availW / totalCols, availH / L.rows, 150));
+  const ox = (VW - totalCols * cell) / 2, oy = TOP_H + 75 + Math.max(0, (availH - L.rows * cell) / 2);
+  nodes.forEach((nd, n) => {
+    nd.cell = cell; nd.x = ox + n * (L.cols + gapC) * cell; nd.y = oy;
+    if (snap) nd.grid.forEach((row, r) => row.forEach((b, c) => { if (b) { b.x = nd.x + c * cell; b.y = nd.y + r * cell; } }));
+  });
+}
+
