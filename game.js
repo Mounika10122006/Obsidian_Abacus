@@ -572,3 +572,14 @@ function updateHud() {
   $("wShadow").classList.toggle("active", L.shadow && shadowEta() < 1500);
   $("wGlass").classList.toggle("active", planes.length > 0);
 }
+
+// ===================== MAIN LOOP =====================
+function loop(t) {
+  const dt = Math.min(50, t - lastT || 16); lastT = t;
+  if (state === "play") update(dt);
+  fxUpdate(dt); draw();
+  if (nodes.length && state !== "menu") updateHud();
+  requestAnimationFrame(loop);
+}
+buildMenuAbacus(); syncAudioUI(); resize(); show("menu");
+requestAnimationFrame(loop);
