@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Abacus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="menu">
+<canvas id="game"></canvas>
+
+<!-- ===== Gameplay HUD (top) ===== -->
+<div id="hud">
+  <div class="logo">&#9670; OBSIDIAN ABACUS</div>
+  <div class="pill"><small>LEVEL</small><b id="lvlName">-</b></div>
+  <div class="pill"><small>SCORE</small><b id="score">0</b></div>
+  <div class="pill"><small>TIME</small><b id="time">0:00</b></div>
+  <div class="pill"><small>LIVES</small><b id="lives" class="hearts"></b></div>
+  <div class="pill grow"><small>LEDGER</small><div class="bar"><i id="ledgerFill"></i></div><b id="ledgerText">0/0</b></div>
+  <button class="ib" id="btnPause" title="Pause (P)">&#10074;&#10074;</button>
+  <button class="ib" id="btnSoundHud" title="Sound (M)">&#9835;</button>
+  <button class="ib" id="btnFs" title="Fullscreen (F)">&#9974;</button>
+</div>
