@@ -394,4 +394,50 @@ function update(dt) {
   if (timeLeft <= 0) { timeLeft = 0; endGame("The ledger locked before every column was balanced!"); }
 }
 
+function fxUpdate(dt) {                         // visual effects run in every state
+  T += dt; flash = Math.max(0, flash - dt / 400); shake = Math.max(0, shake - dt / 450);
+  fade = Math.max(0, fade - dt / 700); banner = Math.max(0, banner - dt);
+  if (state !== "paused") {
+    nodes.forEach(nd => nd.grid.forEach((row, r) => row.forEach((b, c) => {
+      if (!b) return; const k = Math.min(1, dt * 0.018);
+      b.x += (nd.x + c * nd.cell - b.x) * k; b.y += (nd.y + r * nd.cell - b.y) * k;
+    })));
+    shards.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 0.0011 * dt; s.life -= dt; s.rot += dt * 0.008; });
+    shards = shards.filter(s => s.life > 0);
+    if (shadow && nodes[shadow.n]) {            // smooth shadow glide
+      const nd = nodes[shadow.n], tx = nd.x + (shadow.c + 0.5) * nd.cell, ty = nd.y + (shadow.r + 0.5) * nd.cell;
+      if (!shadowPos) shadowPos = { x: tx, y: ty }; else { const k = Math.min(1, dt * 0.012); shadowPos.x += (tx - shadowPos.x) * k; shadowPos.y += (ty - shadowPos.y) * k; }
+    }
+  }
+  if (state === "victory" && Math.random() < 0.8) conf.push({ x: rnd(0, VW), y: -10, vx: rnd(-0.05, 0.05), vy: rnd(0.1, 0.35), c: COLORS[Math.floor(rnd(0, 6))], r: rnd(0, 6), s: rnd(5, 11) });
+  conf.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 0.006; });
+  conf = conf.filter(p => p.y < VH + 20);
+}
 
+// ===================== DRAWING =====================
+function rr(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawBackground() {
+  const l2 = state !== "menu" && levelIndex === 1, g = ctx.createLinearGradient(0, 0, 0, VH);
+  if (l2) { g.addColorStop(0, "#14040f"); g.addColorStop(1, "#030106"); } else { g.addColorStop(0, "#1d1040"); g.addColorStop(1, "#06030f"); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  if (l2) {                                     // lava glow from below
+    const lg = ctx.createRadialGradient(VW / 2, VH * 1.05, 10, VW / 2, VH * 1.05, VH * 0.8), p = 0.5 + 0.2 * Math.sin(T / 700);
+    lg.addColorStop(0, "rgba(255,90,30," + p * 0.6 + ")"); lg.addColorStop(1, "rgba(255,90,30,0)");
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, VW, VH);
+  }
+  crystals.forEach(c => {                       // glowing volcanic-glass spires
+    const a = 0.5 + 0.5 * Math.sin(T / 900 + c.ph);
+    ctx.fillStyle = l2 ? "#0a0410" : "#0e0822";
+    ctx.beginPath(); ctx.moveTo(c.x, VH); ctx.lineTo(c.x + c.w * 0.35, VH - c.h); ctx.lineTo(c.x + c.w * 0.6, VH - c.h * 0.7); ctx.lineTo(c.x + c.w, VH); ctx.fill();
+    ctx.strokeStyle = "hsla(" + c.hue + ",90%,70%," + (0.15 + a * 0.35) + ")"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c.x + c.w * 0.35, VH - c.h); ctx.lineTo(c.x + c.w * 0.5, VH); ctx.stroke();
+  });
+  embers.forEach(e => {                         // floating magical particles
+    e.y -= e.s; e.x += Math.sin(T / 1200 + e.ph) * 0.2; if (e.y < -5) { e.y = VH + 5; e.x = rnd(0, VW); }
+    ctx.fillStyle = "rgba(" + (l2 ? "255,170,120" : "190,150,255") + "," + (0.25 + 0.5 * Math.abs(Math.sin(T / 500 + e.ph))) + ")";
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill();
+  });
+}
