@@ -45,3 +45,41 @@ const moveBead = (nd, r, c, nr, nc) => { nd.grid[nr][nc] = nd.grid[r][c]; nd.gri
 const isBroken = (n, r, c) => planes.some(p => p.phase === "broken" && p.n === n && p.r === r && p.c === c);
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
+// ===================== AUDIO (Web Audio, no files needed) =====================
+let AC = null, sfxG, musG, sfxOn = true, musOn = true, sfxVol = 0.7, musVol = 0.4, musicStarted = false;
+function initAudio() {
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    sfxG = AC.createGain(); musG = AC.createGain();
+    sfxG.connect(AC.destination); musG.connect(AC.destination);
+    applyVol(); startMusic();
+  } catch (e) { AC = null; }
+}
+function applyVol() { if (!AC) return; sfxG.gain.value = sfxOn ? sfxVol : 0; musG.gain.value = musOn ? musVol * 0.5 : 0; }
+function tone(f, d, type, v, when, slide, dest) {
+  if (!AC) return;
+  const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  g.gain.setValueAtTime(v || 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g); g.connect(dest || sfxG); o.start(t); o.stop(t + d + 0.02);
+}
+function noise(d, v) {
+  if (!AC) return;
+  const n = Math.floor(AC.sampleRate * d), buf = AC.createBuffer(1, n, AC.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = buf; g.gain.value = v;
+  s.connect(g); g.connect(sfxG); s.start();
+}
+const SFX = {
+  click: () => tone(520, 0.06, "square", 0.1),
+  move: () => tone(330, 0.12, "triangle", 0.25, 0, 220),
+  good: () => { tone(660, 0.15, "sine", 0.3); tone(880, 0.25, "sine", 0.3, 0.1); },
+  warn: () => tone(200, 0.3, "sawtooth", 0.18, 0, -70),
+  crack: () => tone(1100, 0.05, "square", 0.12),
+  shatter: () => noise(0.5, 0.5),
+  hit: () => tone(140, 0.4, "sawtooth", 0.35, 0, -90),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.45, "sine", 0.3, i * 0.13)),
+  lose: () => [392, 311, 233, 156].forEach((f, i) => tone(f, 0.4, "sawtooth", 0.25, i * 0.18))
+};
