@@ -270,3 +270,28 @@ function toggleFS() {
   if (!document.fullscreenElement) { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
   else if (document.exitFullscreen) document.exitFullscreen();
 }
+$("btnStart").onclick = () => { initAudio(); carried = 0; totalTime = 0; startLevel(0); };
+$("btnHow").onclick = () => show("howto");
+$("btnLevels").onclick = () => { buildLevelList(); show("levels"); };
+$("btnSettings").onclick = () => { settingsFrom = "menu"; show("settings"); };
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show(b.dataset.back));
+$("btnSetBack").onclick = () => show(settingsFrom);
+$("btnSoundMenu").onclick = () => { initAudio(); toggleAll(); };
+$("btnSoundHud").onclick = () => { initAudio(); toggleAll(); };
+$("btnFs").onclick = toggleFS;
+$("btnPause").onclick = pause;
+$("btnResume").onclick = resume;
+$("btnRestart").onclick = () => startLevel(levelIndex);
+$("btnPSound").onclick = () => { sfxOn = !sfxOn; syncAudioUI(); };
+$("btnPMusic").onclick = () => { musOn = !musOn; syncAudioUI(); };
+$("btnPSettings").onclick = () => { settingsFrom = "pause"; show("settings"); };
+$("btnPMenu").onclick = toMenu;
+$("sSound").onclick = $("btnPSound").onclick; $("sMusic").onclick = $("btnPMusic").onclick;
+$("sSfxVol").oninput = e => { sfxVol = e.target.value / 100; applyVol(); };
+$("sMusVol").oninput = e => { musVol = e.target.value / 100; applyVol(); };
+$("btnNext").onclick = () => startLevel(levelIndex + 1);
+$("btnAgain").onclick = () => { carried = 0; totalTime = 0; startLevel(0); };
+$("btnVMenu").onclick = toMenu; $("btnGMenu").onclick = toMenu;
+$("btnRetry").onclick = () => startLevel(levelIndex);
+document.addEventListener("click", e => { if (e.target.closest("button")) { initAudio(); SFX.click(); } });
+
