@@ -184,3 +184,56 @@ function computeHint() {
   for (maxD = 1; maxD <= 9 && !hint && budget > 0; maxD++) search(maxD, null);
 }
 
+// ===================== PLAYER ACTIONS =====================
+function setCursor(n, r, c) {
+  if (cursor.n === n && cursor.r === r && cursor.c === c) return;
+  cursor = { n, r, c }; hist.push({ t: gameTime, n, r, c });   // path memory for the shadow
+}
+function moveCursor(dr, dc) {
+  let { n, r, c } = cursor; const nd = nodes[n];
+  r = clamp(r + dr, 0, nd.rows - 1); c += dc;
+  if (c < 0) { if (n > 0) { n--; c = nodes[n].cols - 1; } else c = 0; }
+  else if (c >= nd.cols) { if (n < nodes.length - 1) { n++; c = 0; } else c = nd.cols - 1; }
+  setCursor(n, r, c);
+}
+function trySlide(n, r, c, dr, dc) {
+  const nd = nodes[n], nr = r + dr, nc = c + dc;
+  if (nr < 0 || nc < 0 || nr >= nd.rows || nc >= nd.cols) return false;
+  if (!nd.grid[r][c] || nd.grid[nr][nc]) return false;
+  if (isBroken(n, r, c) || isBroken(n, nr, nc)) return false;   // shattered glass blocks beads
+  moveBead(nd, r, c, nr, nc); moves++; SFX.move();
+  const s = stats(); if (s.balanced > prevBal) SFX.good(); prevBal = s.balanced;
+  computeHint(); checkWin();
+  return true;
+}
+function checkWin() {
+  const s = stats(); if (s.balanced < s.total) return;
+  const L = LEVELS[levelIndex], used = L.time * 1000 - timeLeft;
+  const gain = s.total * 50 + Math.ceil(timeLeft / 1000) * 5 + lives * 50;
+  carried += gain; totalTime += used; grabbed = false; drag = null; hint = null; SFX.win();
+  if (levelIndex + 1 > unlocked) { unlocked = Math.min(levelIndex + 1, LEVELS.length - 1); try { localStorage.setItem("oa_unlocked", unlocked); } catch (e) {} }
+  const box = (k, v) => "<div>" + k + "<b>" + v + "</b></div>";
+  if (levelIndex < LEVELS.length - 1) {
+    state = "levelcomplete";
+    $("lcStats").innerHTML = box("Columns", s.balanced + "/" + s.total) + box("Time", fmt(used)) + box("Bonus", "+" + gain) + box("Score", carried);
+    show("complete");
+  } else {
+    state = "victory";
+    $("vStats").innerHTML = box("Levels", LEVELS.length + "/" + LEVELS.length) + box("Total time", fmt(totalTime)) + box("Final score", carried);
+    show("victory");
+  }
+}
+function endGame(reason) {
+  state = "gameover"; grabbed = false; drag = null; SFX.lose();
+  $("reason").textContent = reason;
+  $("goStats").innerHTML = "<div>Score<b>" + (carried + stats().balanced * 50) + "</b></div><div>Level<b>" + (levelIndex + 1) + "</b></div>";
+  show("gameover");
+}
+function damage(cause) {
+  lives--; hitCooldown = 1400; flash = 1; grabbed = false; lastCause = cause; SFX.hit();
+  if (lives <= 0) endGame(cause === "shadow" ? "The shadow retraced your path and caught you one time too many!" : "The shattering glass cut through your last life!");
+}
+function pause() { if (state !== "play") return; state = "paused"; drag = null; show("pause"); }
+function resume() { if (state !== "paused") return; state = "play"; show(null); }
+function toMenu() { state = "menu"; document.body.dataset.mode = "menu"; show("menu"); }
+
