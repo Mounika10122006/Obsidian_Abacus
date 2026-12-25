@@ -32,3 +32,25 @@ body.l2 .warn { display: inline-block; }
 .warn.active { color: #fff; border-color: #ff4d6d; background: rgba(255,50,90,.45); animation: flick .35s infinite alternate; }
 @keyframes flick { to { box-shadow: 0 0 16px #ff4d6d; background: rgba(255,50,90,.75); } }
 
+/* ---------- Screens ---------- */
+.screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2vh; padding: 2vh 3vw; text-align: center; background: rgba(5,3,12,.78); backdrop-filter: blur(4px);
+  opacity: 1; transition: opacity .45s, transform .45s; }
+.screen.clear { background: radial-gradient(ellipse at center, rgba(5,3,12,.15), rgba(5,3,12,.65)); backdrop-filter: none; }
+.screen.clear2 { background: rgba(5,3,12,.55); backdrop-filter: none; }
+.screen.dark { background: rgba(10,0,6,.88); }
+.screen.hidden { opacity: 0; pointer-events: none; visibility: hidden; transform: scale(1.04); transition: opacity .35s, transform .35s, visibility 0s .35s; }
+
+h1 { font-family: Georgia, "Palatino Linotype", serif; font-size: clamp(34px, 8vh, 92px); line-height: .95; letter-spacing: 10px;
+  color: #ffd54f; text-shadow: 0 0 18px #7c4dff, 0 0 42px #7c4dff, 0 3px 0 #5a3d00; animation: glow 3s ease-in-out infinite alternate; }
+h1 span { color: #d9c8ff; letter-spacing: 18px; }
+h1.gold { font-size: clamp(30px, 7vh, 72px); }
+h1.red { color: #ff5c7a; text-shadow: 0 0 20px #ff1744, 0 0 44px #b0002a; }
+@keyframes glow { to { text-shadow: 0 0 28px #b388ff, 0 0 64px #7c4dff, 0 3px 0 #5a3d00; } }
+h2 { font-family: Georgia, serif; font-size: clamp(24px, 5vh, 44px); color: #ffd54f; letter-spacing: 6px; text-shadow: 0 0 16px #7c4dff; }
+.sub { font-size: clamp(14px, 2.6vh, 24px); letter-spacing: 6px; color: #cbb8ff; text-transform: uppercase; }
+#menuAbacus { height: 28vh; max-height: 300px; }
+#menuAbacus svg { height: 100%; width: auto; filter: drop-shadow(0 0 22px rgba(124,77,255,.8)); }
+.mb { animation: bob 3s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+
