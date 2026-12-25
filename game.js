@@ -237,3 +237,36 @@ function pause() { if (state !== "play") return; state = "paused"; drag = null; 
 function resume() { if (state !== "paused") return; state = "play"; show(null); }
 function toMenu() { state = "menu"; document.body.dataset.mode = "menu"; show("menu"); }
 
+// ===================== SCREENS & BUTTONS =====================
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+  if (id) $(id).classList.remove("hidden");
+}
+function buildLevelList() {
+  const box = $("levelList"); box.innerHTML = "";
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement("button"); b.className = "btn";
+    b.textContent = "LEVEL " + (i + 1) + " \u2013 " + L.name + (i > unlocked ? "  [LOCKED]" : "");
+    b.disabled = i > unlocked;
+    b.onclick = () => { carried = 0; totalTime = 0; startLevel(i); };
+    box.appendChild(b);
+  });
+}
+function buildMenuAbacus() {                    // glowing abacus illustration (SVG)
+  let s = '<svg viewBox="0 0 520 230" xmlns="http://www.w3.org/2000/svg"><defs>';
+  COLORS.forEach((c, i) => { s += '<radialGradient id="mg' + i + '" cx="35%" cy="30%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="' + c + '"/><stop offset="1" stop-color="#1a0f33"/></radialGradient>'; });
+  s += '<linearGradient id="fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe082"/><stop offset="1" stop-color="#9a7400"/></linearGradient></defs>';
+  s += '<rect x="8" y="8" width="504" height="214" rx="20" fill="#0d0820" stroke="url(#fr)" stroke-width="7"/><rect x="20" y="104" width="480" height="8" fill="url(#fr)" opacity=".8"/>';
+  for (let i = 0; i < 6; i++) {
+    const x = 60 + i * 80; s += '<line x1="' + x + '" y1="22" x2="' + x + '" y2="208" stroke="#a79bd6" stroke-width="4"/>';
+    for (let k = 0; k < 4; k++) {
+      const y = k < 2 ? 38 + k * 30 + (i % 2) * 8 : 128 + (k - 2) * 30 - (i % 3) * 6, v = (i * 2 + k) % 6;
+      s += '<circle class="mb" style="animation-delay:' + ((i + k) * 0.35).toFixed(2) + 's" cx="' + x + '" cy="' + y + '" r="14" fill="url(#mg' + v + ')"/>';
+    }
+  }
+  $("menuAbacus").innerHTML = s + "</svg>";
+}
+function toggleFS() {
+  if (!document.fullscreenElement) { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+  else if (document.exitFullscreen) document.exitFullscreen();
+}
