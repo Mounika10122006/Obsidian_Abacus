@@ -295,3 +295,50 @@ $("btnVMenu").onclick = toMenu; $("btnGMenu").onclick = toMenu;
 $("btnRetry").onclick = () => startLevel(levelIndex);
 document.addEventListener("click", e => { if (e.target.closest("button")) { initAudio(); SFX.click(); } });
 
+// ===================== INPUT =====================
+document.addEventListener("keydown", e => {
+  const k = e.key;
+  if (k === "f" || k === "F") { toggleFS(); return; }
+  if (k === "m" || k === "M") { initAudio(); toggleAll(); return; }
+  if (k === "Escape" || k === "p" || k === "P") { state === "play" ? pause() : state === "paused" ? resume() : 0; return; }
+  if (k === "r" || k === "R") { if (state === "play" || state === "paused" || state === "gameover") startLevel(levelIndex); return; }
+  if (state !== "play") return;
+  initAudio();
+  if (k === " ") {                              // Space: grab a bead / confirm (drop) it
+    e.preventDefault();
+    if (grabbed) grabbed = false;
+    else if (nodes[cursor.n].grid[cursor.r][cursor.c] && !isBroken(cursor.n, cursor.r, cursor.c)) grabbed = true;
+    return;
+  }
+  const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
+  if (!d) return;
+  e.preventDefault();
+  if (grabbed) { const { n, r, c } = cursor; if (trySlide(n, r, c, d[0], d[1]) && state === "play") setCursor(n, r + d[0], c + d[1]); }
+  else moveCursor(d[0], d[1]);
+});
+function cellAt(x, y) {
+  for (let n = 0; n < nodes.length; n++) {
+    const nd = nodes[n], c = Math.floor((x - nd.x) / nd.cell), r = Math.floor((y - nd.y) / nd.cell);
+    if (c >= 0 && r >= 0 && c < nd.cols && r < nd.rows) return { n, r, c };
+  }
+  return null;
+}
+cv.addEventListener("mousedown", e => {
+  if (state !== "play") return;
+  initAudio();
+  const cell = cellAt(e.clientX, e.clientY); if (!cell) return;
+  grabbed = false; setCursor(cell.n, cell.r, cell.c);
+  if (nodes[cell.n].grid[cell.r][cell.c] && !isBroken(cell.n, cell.r, cell.c)) drag = { ...cell, sx: e.clientX, sy: e.clientY, mx: e.clientX, my: e.clientY };
+});
+window.addEventListener("mousemove", e => { if (drag) { drag.mx = e.clientX; drag.my = e.clientY; } });
+window.addEventListener("mouseup", () => {
+  if (!drag) return;
+  const nd = nodes[drag.n], dx = drag.mx - drag.sx, dy = drag.my - drag.sy;
+  if (state === "play" && Math.max(Math.abs(dx), Math.abs(dy)) > nd.cell * 0.3) {
+    const h = Math.abs(dx) > Math.abs(dy), dr = h ? 0 : Math.sign(dy), dc = h ? Math.sign(dx) : 0, { n, r, c } = drag;
+    if (trySlide(n, r, c, dr, dc) && state === "play") setCursor(n, r + dr, c + dc);
+  }
+  drag = null;
+});
+window.addEventListener("resize", resize);
+
