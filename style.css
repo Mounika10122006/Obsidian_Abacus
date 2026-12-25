@@ -54,3 +54,13 @@ h2 { font-family: Georgia, serif; font-size: clamp(24px, 5vh, 44px); color: #ffd
 .mb { animation: bob 3s ease-in-out infinite alternate; }
 @keyframes bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
 
+.panel { background: linear-gradient(180deg, rgba(30,18,60,.92), rgba(12,7,26,.95)); border: 2px solid #c9a227; border-radius: 18px;
+  padding: 3vh 3vw; max-width: 760px; width: 94%; display: flex; flex-direction: column; align-items: center; gap: 1.8vh;
+  box-shadow: 0 0 40px rgba(124,77,255,.55), inset 0 0 30px rgba(124,77,255,.2); max-height: 94vh; overflow: auto; }
+.panel.good { border-color: #69f0ae; box-shadow: 0 0 50px rgba(105,240,174,.4), inset 0 0 30px rgba(124,77,255,.2); }
+.panel.bad { border-color: #ff4d6d; box-shadow: 0 0 50px rgba(255,50,90,.45); }
+.panel ul { text-align: left; line-height: 1.55; font-size: clamp(13px, 2.1vh, 17px); padding-left: 20px; }
+.panel li { margin-bottom: 4px; } .panel b { color: #ffd54f; }
+.keys { font-size: 13px; color: #b9aedf; line-height: 1.6; }
+.panel p { color: #cfc6ee; max-width: 560px; }
+
