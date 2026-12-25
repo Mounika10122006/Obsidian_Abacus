@@ -550,3 +550,25 @@ ctx.restore();
   }
   if (fade > 0) { ctx.fillStyle = "rgba(5,3,12," + fade + ")"; ctx.fillRect(0, 0, VW, VH); }
 }
+// ===================== HUD =====================
+function tipText() {
+  const L = LEVELS[levelIndex], s = stats();
+  if (levelIndex === 0) {
+    if (moves === 0) return "Welcome! Drag the glowing bead into the empty slot (or press Space on it, then an Arrow key).";
+    if (s.balanced === 0) return "Make every SUM equal its golden TARGET. Sliding sideways moves value between columns. Follow the glow!";
+    return "Nice! " + s.balanced + " of " + s.total + " columns balanced. Keep following the glowing bead.";
+  }
+  return "Keep moving! The shadow walks your path 3 seconds later. Leave flickering glass before it shatters. " + s.balanced + "/" + s.total + " balanced.";
+}
+function updateHud() {
+  const s = stats(), L = LEVELS[levelIndex];
+  $("lvlName").textContent = (levelIndex + 1) + ". " + L.name;
+  $("score").textContent = carried + s.balanced * 50;
+  $("time").textContent = fmt(timeLeft); $("time").style.color = timeLeft < 15000 ? "#ff5c7a" : "";
+  $("lives").textContent = "\u2665".repeat(Math.max(0, lives));
+  $("ledgerFill").style.width = (s.total ? s.balanced / s.total * 100 : 0) + "%";
+  $("ledgerText").textContent = s.balanced + "/" + s.total;
+  $("tip").textContent = tipText();
+  $("wShadow").classList.toggle("active", L.shadow && shadowEta() < 1500);
+  $("wGlass").classList.toggle("active", planes.length > 0);
+}
