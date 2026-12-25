@@ -441,3 +441,59 @@ function drawBackground() {
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill();
   });
 }
+
+function drawBead(b, x, y, cs, pulse) {
+  const cx = x + cs / 2, cy = y + cs / 2, rad = cs * 0.37, col = COLORS[b.v - 1];
+  ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 16 + (pulse ? 14 : 0);
+  const g = ctx.createRadialGradient(cx - rad / 3, cy - rad / 3, 2, cx, cy, rad);
+  g.addColorStop(0, "#fff"); g.addColorStop(0.35, col); g.addColorStop(1, "#1a0f33");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = "#12091f"; ctx.font = "bold " + Math.floor(cs * 0.34) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(b.v, cx, cy + 1);
+}
+function drawCracks(cx, cy, size, prog, seeds) {
+  ctx.strokeStyle = "rgba(240,235,255," + (0.4 + prog * 0.6) + ")"; ctx.lineWidth = 2; ctx.beginPath();
+  seeds.forEach(a => {
+    const len = size * prog, mx = cx + Math.cos(a) * len * 0.5, my = cy + Math.sin(a) * len * 0.5;
+    ctx.moveTo(cx, cy); ctx.lineTo(mx + Math.sin(a * 9) * 5, my + Math.cos(a * 9) * 5); ctx.lineTo(cx + Math.cos(a + 0.2) * len, cy + Math.sin(a + 0.2) * len);
+  });
+  ctx.stroke();
+}
+function drawNode(nd, n) {
+  const cs = nd.cell, w = nd.cols * cs, h = nd.rows * cs, sums = columnSums(nd), fs = Math.max(12, Math.min(22, cs * 0.2));
+  ctx.fillStyle = "rgba(16,10,34,0.9)"; rr(nd.x - 16, nd.y - 16, w + 32, h + 32, 18); ctx.fill();
+  ctx.save(); ctx.shadowColor = "#7c4dff"; ctx.shadowBlur = 24; ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let r = 1; r < nd.rows; r++) { ctx.strokeStyle = "rgba(160,140,230,0.15)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(nd.x, nd.y + r * cs); ctx.lineTo(nd.x + w, nd.y + r * cs); ctx.stroke(); }
+  for (let c = 0; c < nd.cols; c++) {
+    const cx = nd.x + c * cs + cs / 2, ok = sums[c] === nd.targets[c], over = sums[c] > nd.targets[c], pu = 0.5 + 0.5 * Math.sin(T / 250);
+    if (ok) { ctx.fillStyle = "rgba(105,240,174," + (0.1 + pu * 0.1) + ")"; rr(nd.x + c * cs + 3, nd.y - 6, cs - 6, h + 12, 10); ctx.fill(); }
+    ctx.save(); if (ok) { ctx.shadowColor = "#69f0ae"; ctx.shadowBlur = 16; }
+    ctx.strokeStyle = ok ? "#69f0ae" : "#9a8fd0"; ctx.lineWidth = ok ? 5 : 3;
+    ctx.beginPath(); ctx.moveTo(cx, nd.y - 10); ctx.lineTo(cx, nd.y + h + 10); ctx.stroke(); ctx.restore();
+    ctx.font = "bold " + fs + "px sans-serif"; ctx.fillStyle = "#ffd54f"; ctx.fillText("TARGET " + nd.targets[c], cx, nd.y - 34);
+    ctx.fillStyle = ok ? "#69f0ae" : over ? "#ff5c7a" : "#d6d0f2";
+    ctx.fillText("SUM " + sums[c] + (ok ? "  \u2713" : over ? "  \u25B2" : ""), cx, nd.y + h + 36);
+  }
+  for (let r = 0; r < nd.rows; r++) for (let c = 0; c < nd.cols; c++) {
+    const x = nd.x + c * cs, y = nd.y + r * cs, cx = x + cs / 2, cy = y + cs / 2;
+    ctx.fillStyle = "rgba(255,255,255,0.045)"; rr(x + 4, y + 4, cs - 8, cs - 8, 9); ctx.fill();
+    const p = planes.find(q => q.n === n && q.r === r && q.c === c);
+    if (!p) continue;
+    if (p.phase === "warn") {                   // flicker + growing cracks
+      const prog = 1 - p.t / p.max;
+      ctx.fillStyle = "rgba(255,70,110," + (0.15 + 0.35 * Math.abs(Math.sin(T / (140 - prog * 90)))) + ")"; rr(x + 4, y + 4, cs - 8, cs - 8, 9); ctx.fill();
+      drawCracks(cx, cy, cs * 0.55, prog, p.ang);
+    } else {
+      ctx.fillStyle = "rgba(0,0,0,0.8)"; rr(x + 4, y + 4, cs - 8, cs - 8, 9); ctx.fill(); drawCracks(cx, cy, cs * 0.6, 1, p.ang);
+    }
+  }
+  nd.grid.forEach((row, r) => row.forEach((b, c) => {
+    if (!b) return; let bx = b.x, by = b.y;
+    if (drag && drag.n === n && drag.r === r && drag.c === c) {
+      const dx = drag.mx - drag.sx, dy = drag.my - drag.sy;
+      if (Math.abs(dx) > Math.abs(dy)) { bx = nd.x + c * cs + clamp(dx, -cs, cs); by = nd.y + r * cs; } else { bx = nd.x + c * cs; by = nd.y + r * cs + clamp(dy, -cs, cs); }
+    }
+    drawBead(b, bx, by, cs, hint && n === 0 && hint.r === r && hint.c === c);
+  }));
+}
