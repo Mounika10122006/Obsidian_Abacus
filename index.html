@@ -99,4 +99,43 @@
   </div>
 </div>
 
+<!-- ===== Level complete ===== -->
+<div id="complete" class="screen hidden">
+  <div class="panel good">
+    <div class="star">&#10022;</div>
+    <h2>LEDGER BALANCED!</h2>
+    <div class="stats" id="lcStats"></div>
+    <button class="btn primary" id="btnNext">NEXT LEVEL</button>
+  </div>
+</div>
 
+<!-- ===== Victory ===== -->
+<div id="victory" class="screen hidden clear2">
+  <div class="panel good">
+    <h1 class="gold">QUARRY MASTER!</h1>
+    <p>Every ledger is balanced and the shadow is left behind. The Obsidian Abacus is yours.</p>
+    <div class="stats" id="vStats"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnAgain">PLAY AGAIN</button>
+      <button class="btn" id="btnVMenu">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Game over ===== -->
+<div id="gameover" class="screen hidden dark">
+  <div class="panel bad">
+    <h1 class="red">GAME OVER</h1>
+    <p id="reason"></p>
+    <div class="stats" id="goStats"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnRetry">TRY AGAIN</button>
+      <button class="btn" id="btnGMenu">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>\
+\\
