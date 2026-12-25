@@ -67,3 +67,36 @@
   </div>
 </div>
 
+<!-- ===== Level select ===== -->
+<div id="levels" class="screen hidden">
+  <div class="panel">
+    <h2>LEVEL SELECT</h2>
+    <div id="levelList"></div>
+    <button class="btn" data-back="menu">BACK</button>
+  </div>
+</div>
+
+<!-- ===== Settings ===== -->
+<div id="settings" class="screen hidden">
+  <div class="panel">
+    <h2>SETTINGS</h2>
+    <div class="setrow"><button class="btn small" id="sSound">SOUND FX: ON</button><input type="range" id="sSfxVol" min="0" max="100" value="70"></div>
+    <div class="setrow"><button class="btn small" id="sMusic">MUSIC: ON</button><input type="range" id="sMusVol" min="0" max="100" value="40"></div>
+    <button class="btn" id="btnSetBack">BACK</button>
+  </div>
+</div>
+
+<!-- ===== Pause ===== -->
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <button class="btn primary" id="btnResume">RESUME GAME</button>
+    <button class="btn" id="btnRestart">RESTART LEVEL</button>
+    <button class="btn" id="btnPSound">SOUND: ON</button>
+    <button class="btn" id="btnPMusic">MUSIC: ON</button>
+    <button class="btn" id="btnPSettings">VOLUME SETTINGS</button>
+    <button class="btn" id="btnPMenu">MAIN MENU</button>
+  </div>
+</div>
+
+
