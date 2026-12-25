@@ -126,3 +126,61 @@ function layout(snap) {
   });
 }
 
+// ===================== LEVEL SETUP =====================
+function startLevel(i) {
+  levelIndex = i; const L = LEVELS[i]; nodes = [];
+  for (let n = 0; n < L.nodeCount; n++) {
+    const nd = { x: 0, y: 0, cell: 80, rows: L.rows, cols: L.cols, grid: [], targets: [] };
+    for (let r = 0; r < L.rows; r++) nd.grid.push(new Array(L.cols).fill(null));
+    const spots = []; for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) spots.push([r, c]);
+    shuffle(spots);
+    for (let k = 0; k < L.rows * L.cols - L.empties; k++) { const [r, c] = spots[k]; nd.grid[r][c] = { v: 1 + Math.floor(Math.random() * L.maxV), x: 0, y: 0 }; }
+    nd.targets = columnSums(nd);                    // targets come from a solved layout => always solvable
+    let tries = 0, off;
+    do {                                            // scramble with legal slides only
+      for (let k = 0; k < 40; k++) {
+        const r = Math.floor(Math.random() * L.rows), c = Math.floor(Math.random() * L.cols), d = DIRS[Math.floor(Math.random() * 4)];
+        const nr = r + d[0], nc = c + d[1];
+        if (nr >= 0 && nc >= 0 && nr < L.rows && nc < L.cols && nd.grid[r][c] && !nd.grid[nr][nc]) moveBead(nd, r, c, nr, nc);
+      }
+      off = columnSums(nd).some((v, c) => v !== nd.targets[c]);
+    } while (!off && ++tries < 50);
+    nodes.push(nd);
+  }
+  moves = 0; lives = 3; timeLeft = L.time * 1000; gameTime = 0; hitCooldown = 0; flash = 0; shake = 0;
+  grabbed = false; drag = null; planes = []; shards = []; spawnTimer = 2500; shadow = null; shadowPos = null; hint = null;
+  cursor = { n: 0, r: 0, c: 0 }; hist = [{ t: 0, n: 0, r: 0, c: 0 }]; warnedShadow = false;
+  layout(true); prevBal = stats().balanced;
+  fade = 1; banner = 2600; state = "play";
+  document.body.dataset.mode = "game"; document.body.classList.toggle("l2", L.shadow || L.planes);
+  show(null); computeHint();
+}
+
+// Level 1 helper: search for a short move sequence that balances the board, highlight its first move
+function computeHint() {
+  hint = null;
+  if (levelIndex !== 0 || state !== "play") return;
+  const nd = nodes[0], g = nd.grid.map(row => row.map(b => (b ? b.v : 0)));
+  const dev = () => { let d = 0; for (let c = 0; c < nd.cols; c++) { let s = 0; for (let r = 0; r < nd.rows; r++) s += g[r][c]; d += Math.abs(s - nd.targets[c]); } return d; };
+  if (dev() === 0) return;
+  let budget = 300000, maxD = 1;
+  function search(d, last) {
+    if (dev() === 0) return true;
+    if (d === 0 || --budget < 0) return false;
+    for (let r = 0; r < nd.rows; r++) for (let c = 0; c < nd.cols; c++) {
+      if (!g[r][c]) continue;
+      for (const [dr, dc] of DIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nc < 0 || nr >= nd.rows || nc >= nd.cols || g[nr][nc]) continue;
+        if (last && last.fr === nr && last.fc === nc && last.tr === r && last.tc === c) continue;
+        g[nr][nc] = g[r][c]; g[r][c] = 0;
+        const ok = search(d - 1, { fr: r, fc: c, tr: nr, tc: nc });
+        g[r][c] = g[nr][nc]; g[nr][nc] = 0;
+        if (ok) { if (d === maxD) hint = { r, c, dr, dc }; return true; }
+      }
+    }
+    return false;
+  }
+  for (maxD = 1; maxD <= 9 && !hint && budget > 0; maxD++) search(maxD, null);
+}
+
