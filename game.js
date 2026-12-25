@@ -342,3 +342,56 @@ window.addEventListener("mouseup", () => {
 });
 window.addEventListener("resize", resize);
 
+// ===================== UPDATE =====================
+function shadowEta() {                          // ms until the shadow reaches the player's current cell
+  let best = 1e9;
+  for (const h of hist) if (h.n === cursor.n && h.r === cursor.r && h.c === cursor.c) { const e = h.t + SHADOW_DELAY - gameTime; if (e > 0 && e < best) best = e; }
+  return best;
+}
+function update(dt) {
+  const L = LEVELS[levelIndex];
+  gameTime += dt; timeLeft -= dt; hitCooldown = Math.max(0, hitCooldown - dt);
+  if (L.planes) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && planes.length < 2) {
+      const n = Math.floor(Math.random() * nodes.length), r = Math.floor(Math.random() * L.rows), c = Math.floor(Math.random() * L.cols);
+      if (!planes.some(p => p.n === n && p.r === r && p.c === c)) { planes.push({ n, r, c, phase: "warn", t: 1700, max: 1700, ang: Array.from({ length: 7 }, () => rnd(0, 6.28)), tick: 0 }); SFX.warn(); }
+      spawnTimer = 2800;
+    }
+    planes.forEach(p => {
+      p.t -= dt;
+      if (p.phase === "warn") {
+        p.tick -= dt; if (p.tick <= 0) { SFX.crack(); p.tick = 380; }
+        if (p.t <= 0) {                         // SHATTER
+          p.phase = "broken"; p.t = 1500; SFX.shatter(); shake = 1;
+          const nd = nodes[p.n], cx = nd.x + (p.c + 0.5) * nd.cell, cy = nd.y + (p.r + 0.5) * nd.cell;
+          for (let k = 0; k < 26; k++) shards.push({ x: cx, y: cy, vx: rnd(-0.45, 0.45), vy: rnd(-0.55, 0.2), life: 900, rot: rnd(0, 6), sz: rnd(4, 11) });
+          if (cursor.n === p.n && cursor.r === p.r && cursor.c === p.c) grabbed = false;
+        }
+      }
+    });
+    planes = planes.filter(p => !(p.phase === "broken" && p.t <= 0));
+    if (isBroken(cursor.n, cursor.r, cursor.c) && hitCooldown <= 0) {   // standing on broken glass: lose a life, hop away
+      damage("glass"); if (state !== "play") return;
+      for (const d of shuffle(DIRS.slice())) {
+        const nr = cursor.r + d[0], nc = cursor.c + d[1], nd = nodes[cursor.n];
+        if (nr >= 0 && nc >= 0 && nr < nd.rows && nc < nd.cols && !isBroken(cursor.n, nr, nc)) { setCursor(cursor.n, nr, nc); break; }
+      }
+    }
+  }
+  if (L.shadow) {                               // shadow = where the player stood exactly 3 s ago
+    let cut = -1;
+    for (let i = 0; i < hist.length; i++) { if (hist[i].t <= gameTime - SHADOW_DELAY) cut = i; else break; }
+    if (cut > 0) hist.splice(0, cut);
+    shadow = cut >= 0 ? hist[0] : null;
+    if (shadow && shadow.n === cursor.n && shadow.r === cursor.r && shadow.c === cursor.c && hitCooldown <= 0) {
+      damage("shadow"); if (state !== "play") return;
+      hist = [{ t: gameTime, n: cursor.n, r: cursor.r, c: cursor.c }]; shadow = null; shadowPos = null;
+    }
+    const eta = shadowEta();
+    if (eta < 1500 && !warnedShadow) { warnedShadow = true; SFX.warn(); } else if (eta > 1700) warnedShadow = false;
+  }
+  if (timeLeft <= 0) { timeLeft = 0; endGame("The ledger locked before every column was balanced!"); }
+}
+
+
